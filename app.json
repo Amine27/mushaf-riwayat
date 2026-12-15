@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Mushaf Riwayat",
+    "slug": "mushaf-riwayat",
+    "scheme": "mushafriwayat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.anonymous.quranmobile"
+    },
+    "android": {
+      "package": "com.anonymous.quranmobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-asset",
+      "expo-font",
+      "expo-status-bar",
+      "expo-navigation-bar",
+      ["expo-localization", { "supportsRTL": false, "supportedLocales": ["ar", "fr", "en"] }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

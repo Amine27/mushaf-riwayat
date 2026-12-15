@@ -1,0 +1,77 @@
+// Builds the page file of each King Fahd reading from the quran-svg release archives.
+// Run with: npm run build:pages -- warsh hafs   (no argument builds all five)
+
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { strFromU8, unzipSync } from 'fflate'
+import { encodeFile, encodePage, encodeShapes, VERB, type VerseArea } from '../../src/mushaf/page-format.ts'
+import { OUT, PAGE_COUNT, READING_IDS, READINGS, readSource, readVerses, recordFile, ROOT, type ReadingId } from './lib/readings.mts'
+import { parsePage, parsePath, parseRects } from './lib/svg.mts'
+
+const STARTER_PAGES = 4 // ship inside the app, so the first opening needs no network
+
+type SourceArea = { surahNumber: number; ayahNumber: number; polygon: string }
+
+// Reviewed differences between the page source and the official text. Each one needs a reason here.
+const KNOWN_DIFFERENCES: Partial<Record<ReadingId, string[]>> = {}
+
+function build(id: ReadingId) {
+  const name = READINGS[id].svg
+  if (!name) throw new Error(`${id} has no vector pages`)
+  const svgs = unzipSync(readSource(`pages/${name}-svg.zip`))
+  const areaFiles = unzipSync(readSource(`pages/${name}-json.zip`))
+
+  const onPage = new Map<number, string[]>()
+  for (const v of readVerses(id)) {
+    for (let p = v.firstPage; p <= v.lastPage; p++) onPage.set(p, [...(onPage.get(p) ?? []), `${v.surah}:${v.ayah}`])
+  }
+
+  let ornament: string | null = null
+  const differences: string[] = []
+  const blobs: Uint8Array[] = []
+  for (let p = 1; p <= PAGE_COUNT; p++) {
+    const file = String(p).padStart(3, '0')
+    try {
+      const page = parsePage(strFromU8(svgs[`svg/${file}.svg`]))
+      if (page.ornament === null) throw new Error('no verse marker')
+      ornament ??= page.ornament
+      if (ornament !== page.ornament) throw new Error('the marker drawing differs from page 1')
+
+      const areas = new Map<string, VerseArea>()
+      for (const a of JSON.parse(strFromU8(areaFiles[`${file}.json`])) as SourceArea[]) {
+        const key = `${a.surahNumber}:${a.ayahNumber}`
+        if (areas.has(key)) throw new Error(`verse ${key} has two areas`)
+        areas.set(key, { surah: a.surahNumber, ayah: a.ayahNumber, rects: parseRects(a.polygon) })
+      }
+      const expected = onPage.get(p) ?? []
+      const extra = [...areas.keys()].filter((k) => !expected.includes(k))
+      const missing = expected.filter((k) => !areas.has(k))
+      if (extra.length + missing.length > 0) differences.push(`page ${p}: extra ${extra.join(' ')}, missing ${missing.join(' ')}`)
+
+      blobs.push(encodePage({ box: page.box, shapes: page.shapes, marks: page.marks, areas: [...areas.values()] }))
+    } catch (error) {
+      throw new Error(`${id} page ${p}: ${(error as Error).message}`, { cause: error })
+    }
+  }
+
+  const unexpected = differences.filter((d) => !KNOWN_DIFFERENCES[id]?.includes(d))
+  if (unexpected.length > 0) throw new Error(`${id} verse areas differ from the text:\n${unexpected.join('\n')}`)
+
+  // The ornament keeps its own units (about 1,000 across), so the page precision is more than enough.
+  const { verbs, points } = parsePath(ornament!, [1, 0, 0, 1, 0, 0])
+  if (verbs.includes(VERB.cubic)) throw new Error('The marker drawing changed')
+  const ornamentBlob = encodeShapes([{ color: 0x231f20, evenOdd: true, verbs: Uint8Array.from(verbs), points: Float32Array.from(points) }])
+
+  const bytes = encodeFile(ornamentBlob, blobs)
+  const starter = encodeFile(ornamentBlob, blobs.slice(0, STARTER_PAGES))
+  mkdirSync(join(OUT, 'pages'), { recursive: true })
+  mkdirSync(join(ROOT, 'assets/pages'), { recursive: true })
+  writeFileSync(join(OUT, 'pages', `${id}.pages`), bytes)
+  writeFileSync(join(ROOT, 'assets/pages', `${id}.pages`), starter)
+  console.log(`${id}: ${(bytes.length / 1e6).toFixed(1)} MB, starter ${(starter.length / 1e3).toFixed(0)} KB, ${differences.length} known differences`)
+  recordFile('pages', id, bytes)
+}
+
+const wanted = process.argv.slice(2) as ReadingId[]
+const ids = wanted.length > 0 ? wanted : READING_IDS.filter((id) => READINGS[id].svg)
+for (const id of ids) build(id)

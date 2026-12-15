@@ -1,0 +1,58 @@
+{
+  "packs": {
+    "hafs": {
+      "sha256": "d86f880c745c210b568822bea6457af47029f3119a3cab18e019a6704637ea87",
+      "bytes": 2445312
+    },
+    "shubah": {
+      "sha256": "9fe9e73ea6e41bc97e32f06442fbb0c204de08aa19e24bc5ea127a717126ecfe",
+      "bytes": 2445312
+    },
+    "warsh": {
+      "sha256": "a39fe72fa9d879215a08cfa4330bf6d9a98df184dde1bfcb7e5fdfe4d010feda",
+      "bytes": 2502656
+    },
+    "qalun": {
+      "sha256": "f16dd82ac1d7f85f2712c51780e6bbc78798ec0417c30030a6f67d38f013616b",
+      "bytes": 2490368
+    },
+    "duri": {
+      "sha256": "4f76ebd1d2c05c83af9e50106f53d16c9c57c4704c36606e4b411fd5ff923d74",
+      "bytes": 2498560
+    },
+    "susi": {
+      "sha256": "a3221404f93da7db574212e16e234e6120425c1d7269341b2e2055102b67beec",
+      "bytes": 2494464
+    },
+    "bazzi": {
+      "sha256": "6bd3a23bfb6b7192242e35552e37f6079305c776b3eb87cbd3efc142c04b85eb",
+      "bytes": 2461696
+    },
+    "qunbul": {
+      "sha256": "b42841fa00da975bda9f4e8d518b88510e4ee15faf7ddca0ca7ee94023aef22f",
+      "bytes": 2461696
+    }
+  },
+  "pages": {
+    "hafs": {
+      "sha256": "cce01dab125ac84fc40239c72579acabf1dd3da6093b52b0cb5830012d9489f0",
+      "bytes": 30818450
+    },
+    "shubah": {
+      "sha256": "457534e27fef48d514aeffc6aa17aeb52047e5678a204fd30bfddb93ed042b19",
+      "bytes": 35307542
+    },
+    "warsh": {
+      "sha256": "60e3d6ea4d384f655ed9abca8a32d8cf2298a8cdf76d1a2f44474b0be486f6bb",
+      "bytes": 35057086
+    },
+    "qalun": {
+      "sha256": "8bfb530e99fa44db9355349d08a27ff8846fe3226c72bb7fe5d09b6f2c87bcf7",
+      "bytes": 38507562
+    },
+    "duri": {
+      "sha256": "280679a3eed1b334c381401bc83570ab467d683acd3d3e1fea6727c517519672",
+      "bytes": 34551255
+    }
+  }
+}
