@@ -4,13 +4,14 @@ import { fetch } from 'expo/fetch'
 import { getReading, type ReadingId } from '../readings/registry'
 import { decodePage, decodeShapes, headerSize, readHeader, type Header, type Page, type Shape } from './page-format'
 
-// The static host of the page files, for example a GitHub release. It must support range requests.
-const HOST = process.env.EXPO_PUBLIC_PAGES_URL
+// The GitHub release with the page files. Installed apps know the SHA-256 of these files, so never change them.
+// After a change of the pages, publish a new release and change the name here. The variable is for local tests.
+const HOST = process.env.EXPO_PUBLIC_PAGES_URL ?? 'https://github.com/Amine27/mushaf-riwayat/releases/download/pages-1'
 const PAGE_COUNT = 604
 const CHUNK = 512 * 1024
 const RETRY_MS = 15_000
 
-export type Progress = { done: number; total: number; state: 'waiting' | 'loading' | 'offline' | 'complete' | 'unavailable' }
+export type Progress = { done: number; total: number; state: 'waiting' | 'loading' | 'offline' | 'complete' }
 
 const stores = new Map<ReadingId, Promise<PageStore>>()
 
@@ -84,7 +85,6 @@ export class PageStore {
     this.handle = this.file.open(FileMode.ReadWrite)
     if (this.chunks[0]) this.readFullHeader()
     if (this.count() === total) this.state = 'complete'
-    else if (!HOST) this.state = 'unavailable'
   }
 
   private count() {
@@ -144,7 +144,7 @@ export class PageStore {
 
   // Downloads every missing chunk. Safe to call again at any time.
   async download() {
-    if (this.running || this.state === 'complete' || !HOST) return
+    if (this.running || this.state === 'complete') return
     this.running = true
     this.report('loading')
     for (;;) {
