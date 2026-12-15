@@ -4,7 +4,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
-import { encodeFile, encodePage, encodeShapes, VERB, type VerseArea } from '../../src/mushaf/page-format.ts'
+import { encodeFile, encodePage, encodeShapes, VERB, type Shape, type VerseArea } from '../../src/mushaf/page-format.ts'
+import { centeredBox } from './lib/box.mts'
 import { OUT, PAGE_COUNT, READING_IDS, READINGS, readSource, readVerses, recordFile, ROOT, type ReadingId } from './lib/readings.mts'
 import { parsePage, parsePath, parseRects } from './lib/svg.mts'
 
@@ -14,6 +15,13 @@ type SourceArea = { surahNumber: number; ayahNumber: number; polygon: string }
 
 // Reviewed differences between the page source and the official text. Each one needs a reason here.
 const KNOWN_DIFFERENCES: Partial<Record<ReadingId, string[]>> = {}
+
+// The ornament keeps its own units (about 1,000 across), so the page precision is more than enough.
+function markerShapes(ornament: string): Shape[] {
+  const { verbs, points } = parsePath(ornament, [1, 0, 0, 1, 0, 0])
+  if (verbs.includes(VERB.cubic)) throw new Error('The marker drawing changed')
+  return [{ color: 0x231f20, evenOdd: true, verbs: Uint8Array.from(verbs), points: Float32Array.from(points) }]
+}
 
 function build(id: ReadingId) {
   const name = READINGS[id].svg
@@ -27,6 +35,7 @@ function build(id: ReadingId) {
   }
 
   let ornament: string | null = null
+  let ornamentShapes: Shape[] = []
   const differences: string[] = []
   const blobs: Uint8Array[] = []
   for (let p = 1; p <= PAGE_COUNT; p++) {
@@ -34,7 +43,10 @@ function build(id: ReadingId) {
     try {
       const page = parsePage(strFromU8(svgs[`svg/${file}.svg`]))
       if (page.ornament === null) throw new Error('no verse marker')
-      ornament ??= page.ornament
+      if (ornament === null) {
+        ornament = page.ornament
+        ornamentShapes = markerShapes(ornament)
+      }
       if (ornament !== page.ornament) throw new Error('the marker drawing differs from page 1')
 
       const areas = new Map<string, VerseArea>()
@@ -48,7 +60,7 @@ function build(id: ReadingId) {
       const missing = expected.filter((k) => !areas.has(k))
       if (extra.length + missing.length > 0) differences.push(`page ${p}: extra ${extra.join(' ')}, missing ${missing.join(' ')}`)
 
-      blobs.push(encodePage({ box: page.box, shapes: page.shapes, marks: page.marks, areas: [...areas.values()] }))
+      blobs.push(encodePage({ box: centeredBox(page.box, page.shapes, page.marks, ornamentShapes, p <= 2), shapes: page.shapes, marks: page.marks, areas: [...areas.values()] }))
     } catch (error) {
       throw new Error(`${id} page ${p}: ${(error as Error).message}`, { cause: error })
     }
@@ -57,11 +69,7 @@ function build(id: ReadingId) {
   const unexpected = differences.filter((d) => !KNOWN_DIFFERENCES[id]?.includes(d))
   if (unexpected.length > 0) throw new Error(`${id} verse areas differ from the text:\n${unexpected.join('\n')}`)
 
-  // The ornament keeps its own units (about 1,000 across), so the page precision is more than enough.
-  const { verbs, points } = parsePath(ornament!, [1, 0, 0, 1, 0, 0])
-  if (verbs.includes(VERB.cubic)) throw new Error('The marker drawing changed')
-  const ornamentBlob = encodeShapes([{ color: 0x231f20, evenOdd: true, verbs: Uint8Array.from(verbs), points: Float32Array.from(points) }])
-
+  const ornamentBlob = encodeShapes(ornamentShapes)
   const bytes = encodeFile(ornamentBlob, blobs)
   const starter = encodeFile(ornamentBlob, blobs.slice(0, STARTER_PAGES))
   mkdirSync(join(OUT, 'pages'), { recursive: true })

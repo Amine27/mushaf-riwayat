@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import type { ReadingId } from '../readings/registry'
 import type { Theme } from '../theme'
 import type { VerseArea } from './page-format'
-import { pageImage, verseAt, type Ink } from './render'
+import { pageImage, release, verseAt, type Ink } from './render'
 import { PAGE_COUNT, usePages } from './use-pages'
 
 type Props = {
@@ -27,6 +27,8 @@ type Props = {
 type Part = { x: number; y: number; width: number; height: number } // in page units
 
 const MAX_ZOOM = 4
+const DOUBLE_TAP_ZOOM = 2
+const NEVER = 100_000 // a distance that no finger reaches
 
 // One canvas for all pages. A swipe only moves finished images, so no page is drawn during the touch.
 // Page p is p widths to the left, because an Arabic book opens to the left.
@@ -48,6 +50,10 @@ export function MushafPager({ reading, page, onPage, onTap, onVerse, selected, t
   const reported = useSharedValue(page) // the last page that a swipe reached
   // While zoomed, the visible part is drawn again at full sharpness.
   const [sharp, setSharp] = useState<(Part & { page: number; ink: Ink; image: SkImage }) | null>(null)
+
+  useEffect(() => {
+    if (sharp) return () => release([sharp.image])
+  }, [sharp])
 
   // A page change from outside, for example from the index.
   useEffect(() => {
@@ -97,11 +103,13 @@ export function MushafPager({ reading, page, onPage, onTap, onVerse, selected, t
   }
 
   const missing = pages.get(page) === 'missing'
-  const pan = Gesture.Pan().maxPointers(1)
   // The verses of a missing page scroll up and down, so only a sideways move turns the page.
-  if (missing) pan.activeOffsetX([-12, 12]).failOffsetY([-12, 12])
-  else pan.minDistance(8)
-  pan
+  // Keep each gesture in one chain. The build step finds its callbacks only there and moves them to the UI thread.
+  const pan = Gesture.Pan()
+    .maxPointers(1)
+    .activeOffsetX(missing ? [-12, 12] : [-8, 8])
+    .activeOffsetY(missing ? [-NEVER, NEVER] : [-8, 8])
+    .failOffsetY(missing ? [-12, 12] : [-NEVER, NEVER])
     .onStart(() => {
       start.set(offset.get())
       panStartX.set(panX.get())
@@ -162,13 +170,22 @@ export function MushafPager({ reading, page, onPage, onTap, onVerse, selected, t
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .maxDelay(220)
-    .onEnd(() => {
+    .onEnd((e) => {
       if (zoom.get() > 1.01) {
         zoom.set(withTiming(1))
         panX.set(withTiming(0))
         panY.set(withTiming(0))
         scheduleOnRN(setSharp, null)
+        return
       }
+      // The touched point stays in place.
+      const x = (width / 2 - e.x) * (DOUBLE_TAP_ZOOM - 1)
+      const y = (height / 2 - e.y) * (DOUBLE_TAP_ZOOM - 1)
+      panX.set(withTiming(x))
+      panY.set(withTiming(y))
+      zoom.set(withTiming(DOUBLE_TAP_ZOOM, undefined, (done) => {
+        if (done) scheduleOnRN(sharpen, DOUBLE_TAP_ZOOM, x, y)
+      }))
     })
   const tap = Gesture.Tap().onEnd(() => scheduleOnRN(onTap))
   const longPress = Gesture.LongPress().onStart((e) => scheduleOnRN(press, e.x, e.y))

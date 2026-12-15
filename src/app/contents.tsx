@@ -15,7 +15,7 @@ export default function Contents() {
 }
 
 function Lists({ reading }: { reading: ReadingId }) {
-  const { page, goTo, t, theme, language } = useApp()
+  const { page, goTo, t, theme, language, rtl } = useApp()
   const insets = useSafeAreaInsets()
   useReadingFonts([reading])
   const [data, setData] = useState<{ pack: Pack; juzs: JuzStart[] } | null>(null)
@@ -34,8 +34,9 @@ function Lists({ reading }: { reading: ReadingId }) {
     router.dismissTo('/')
   }
 
-  const go = async () => {
-    const numbers = latinDigits(query).match(/\d+/g)?.map(Number) ?? []
+  // The submit event has the final text. The state can be one keystroke behind.
+  const go = async (text: string) => {
+    const numbers = latinDigits(text).match(/\d+/g)?.map(Number) ?? []
     if (numbers.length === 1 && numbers[0] >= 1 && numbers[0] <= PAGE_COUNT) return open(numbers[0])
     const found = numbers.length === 2 ? await data?.pack.ayah(numbers[0], numbers[1]) : null
     if (found) return open(found.page, { surah: found.surah, ayah: found.ayah })
@@ -79,7 +80,7 @@ function Lists({ reading }: { reading: ReadingId }) {
     return (
       <View>
         {row(item.juz, `${t.juz} ${number(item.juz)}`, `${language === 'ar' ? surah.nameAr : surah.nameEn} ${number(item.ayah)}`, item.page, active, item)}
-        <Text numberOfLines={1} style={[styles.start, { color: theme.text, fontFamily: fontOf(reading) }]}>
+        <Text numberOfLines={1} style={[styles.start, { color: theme.text, fontFamily: fontOf(reading), textAlign: rtl ? 'left' : 'right' }]}>
           {item.text}
         </Text>
       </View>
@@ -97,7 +98,7 @@ function Lists({ reading }: { reading: ReadingId }) {
               setQuery(text)
               setNotFound(false)
             }}
-            onSubmitEditing={go}
+            onSubmitEditing={(e) => go(e.nativeEvent.text)}
             keyboardType="numbers-and-punctuation"
             returnKeyType="go"
             placeholder={t.goTo}
@@ -105,7 +106,7 @@ function Lists({ reading }: { reading: ReadingId }) {
             accessibilityLabel={t.goToHint}
             style={[styles.input, { color: theme.text, borderColor: notFound ? theme.accent : theme.line }]}
           />
-          <Button label={t.go} onPress={go} disabled={!query.trim()} />
+          <Button label={t.go} onPress={() => go(query)} disabled={!query.trim()} />
         </View>
         <Label size={13} tone={notFound ? 'accent' : 'soft'} accessibilityLiveRegion="polite">
           {notFound ? t.notFound : t.goToHint}
@@ -132,5 +133,5 @@ const styles = StyleSheet.create({
   input: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
   number: { width: 36, textAlign: 'center' },
-  start: { fontSize: 20, lineHeight: 42, paddingHorizontal: 16, textAlign: 'right', writingDirection: 'rtl' },
+  start: { fontSize: 20, lineHeight: 42, paddingHorizontal: 16, writingDirection: 'rtl' },
 })

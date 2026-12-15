@@ -35,24 +35,24 @@
   },
   "pages": {
     "hafs": {
-      "sha256": "cce01dab125ac84fc40239c72579acabf1dd3da6093b52b0cb5830012d9489f0",
-      "bytes": 30818450
+      "sha256": "69b7cd68ecf89f4f386e0f63bc5a13798a9531a559eadc243e30b4105d1357a5",
+      "bytes": 30818982
     },
     "shubah": {
-      "sha256": "457534e27fef48d514aeffc6aa17aeb52047e5678a204fd30bfddb93ed042b19",
-      "bytes": 35307542
+      "sha256": "c972ee94b84e0f64ecf06138dd59f08a86e6d635abec208468bdd5df98eada44",
+      "bytes": 35308081
     },
     "warsh": {
-      "sha256": "60e3d6ea4d384f655ed9abca8a32d8cf2298a8cdf76d1a2f44474b0be486f6bb",
-      "bytes": 35057086
+      "sha256": "24df16e0108801adbcdea94eaf3e645fd2c6c23b3b64474617c907986dff454c",
+      "bytes": 35056757
     },
     "qalun": {
-      "sha256": "8bfb530e99fa44db9355349d08a27ff8846fe3226c72bb7fe5d09b6f2c87bcf7",
-      "bytes": 38507562
+      "sha256": "d661eb43f082c364a5b5c3723145922ac91ebecebae153da447f09a483f4e077",
+      "bytes": 38507227
     },
     "duri": {
-      "sha256": "280679a3eed1b334c381401bc83570ab467d683acd3d3e1fea6727c517519672",
-      "bytes": 34551255
+      "sha256": "e6f65500d752371d26a48b12468bedf9f620f4a13de1980ae36e19f41da46b97",
+      "bytes": 34551866
     }
   }
 }

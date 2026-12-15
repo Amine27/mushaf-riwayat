@@ -8,7 +8,9 @@ import { test } from 'node:test'
 import { Resvg } from '@resvg/resvg-js'
 import { strFromU8, unzipSync } from 'fflate'
 import { decodePage, decodeShapes, pathData, readHeader, type Page, type Shape } from '../../src/mushaf/page-format.ts'
+import { outlines, touches } from './lib/box.mts'
 import { OUT, PAGE_COUNT, RAW, READING_IDS, READINGS } from './lib/readings.mts'
+import { parsePage } from './lib/svg.mts'
 
 const SAMPLE = [1, 2, 3, 50, 77, 106, 187, 208, 300, 377, 440, 502, 562, 582, 595, 600, 603, 604]
 const WIDTH = 1440
@@ -16,8 +18,8 @@ const WIDTH = 1440
 const hex = (color: number) => '#' + color.toString(16).padStart(6, '0')
 const draw = (s: Shape) => `<path d="${pathData(s)}" fill="${hex(s.color)}" fill-rule="${s.evenOdd ? 'evenodd' : 'nonzero'}"/>`
 
-function toSvg(page: Page, ornament: Shape[]) {
-  const { x, y, width, height } = page.box
+function toSvg(page: Page, ornament: Shape[], box: Page['box']) {
+  const { x, y, width, height } = box
   const marks = page.marks.map(
     (m) => `<g transform="matrix(${m.scaleX} 0 0 ${m.scaleY} ${m.x} ${m.y})">${ornament.map(draw).join('')}</g>`,
   )
@@ -40,8 +42,16 @@ for (const id of READING_IDS) {
     const pages = process.env.ALL_PAGES ? Array.from({ length: PAGE_COUNT }, (_, i) => i + 1) : SAMPLE
     let worst = { page: 0, changed: 0 }
     for (const p of pages) {
-      const original = render(strFromU8(svgs[`svg/${String(p).padStart(3, '0')}.svg`]))
-      const compact = render(toSvg(decodePage(bytes.subarray(header.offsets[p - 1], header.offsets[p])), ornament))
+      const svg = strFromU8(svgs[`svg/${String(p).padStart(3, '0')}.svg`])
+      const source = parsePage(svg)
+      const page = decodePage(bytes.subarray(header.offsets[p - 1], header.offsets[p]))
+      // The app shows page.box. It can differ from the source box, but it must not cut any letter.
+      const { x, y, width, height } = page.box
+      for (const b of outlines(page.shapes).filter((o) => touches(o, source.box))) {
+        assert.ok(b.left >= x && b.right <= x + width && b.top >= y && b.bottom <= y + height, `page ${p}: the page box cuts a letter`)
+      }
+      const original = render(svg)
+      const compact = render(toSvg(page, ornament, source.box))
       assert.equal(compact.width, original.width)
       assert.equal(compact.height, original.height)
       const a = original.pixels

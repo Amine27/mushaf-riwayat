@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font'
-import { router } from 'expo-router'
+import { router, useCanGoBack } from 'expo-router'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View, type PressableProps, type TextProps } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -17,12 +17,13 @@ export function useReadingFonts(readings: ReadingId[]): boolean {
 
 type Tone = 'text' | 'soft' | 'accent' | 'onAccent'
 
+// In a right-to-left layout, React Native reads textAlign 'left' as the start side, which is the right.
 export function Label({ tone = 'text', size = 16, bold, style, ...props }: TextProps & { tone?: Tone; size?: number; bold?: boolean }) {
   const { theme, rtl } = useApp()
   return (
     <Text
       {...props}
-      style={[{ color: theme[tone], fontSize: size, fontWeight: bold ? '600' : '400', writingDirection: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' }, style]}
+      style={[{ color: theme[tone], fontSize: size, fontWeight: bold ? '600' : '400', writingDirection: rtl ? 'rtl' : 'ltr', textAlign: 'left' }, style]}
     />
   )
 }
@@ -49,13 +50,14 @@ export function Button({ label, active, onPress, style, ...props }: Omit<Pressab
 export function Screen({ title, children }: { title: string; children: ReactNode }) {
   const { theme, rtl, t } = useApp()
   const insets = useSafeAreaInsets()
+  const canGoBack = useCanGoBack()
   return (
     <View style={[styles.fill, { backgroundColor: theme.bar, paddingTop: insets.top, direction: rtl ? 'rtl' : 'ltr' }]}>
       <View style={[styles.header, { borderColor: theme.line }]}>
         <Label size={20} bold style={styles.fill} accessibilityRole="header">
           {title}
         </Label>
-        {router.canGoBack() && <Button label={t.back} onPress={() => router.back()} />}
+        {canGoBack && <Button label={t.back} onPress={() => router.back()} />}
       </View>
       {children}
     </View>

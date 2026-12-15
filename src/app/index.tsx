@@ -19,12 +19,13 @@ export default function Index() {
   return reading ? <Mushaf key={reading} reading={reading} /> : <Redirect href="/choose-reading" />
 }
 
-// The notch height at start. It does not change when the bars hide, so the page never moves.
-const NOTCH = initialWindowMetrics?.insets.top ?? 0
-
 function Mushaf({ reading }: { reading: ReadingId }) {
   const { page, verse, goTo, setVerse, theme, t, language, rtl } = useApp()
   const insets = useSafeAreaInsets()
+  // The largest top inset so far. It stays the same when the bars hide, so the page does not move.
+  // On the very first launch, the value at start can still be 0.
+  const [notch, setNotch] = useState(initialWindowMetrics?.insets.top ?? 0)
+  if (insets.top > notch) setNotch(insets.top)
   const hasPages = getReading(reading).pageFile !== null
   const [listView, setListView] = useState(!hasPages)
   const [bars, setBars] = useState(false)
@@ -73,7 +74,7 @@ function Mushaf({ reading }: { reading: ReadingId }) {
       <StatusBar hidden={hidden} style={theme.name === 'dark' ? 'light' : 'dark'} />
       <NavigationBar hidden={hidden} style={theme.name === 'dark' ? 'light' : 'dark'} />
       {listView ? (
-        <VersePager reading={reading} page={page} onPage={turn} onTap={toggle} top={NOTCH} bottom={0} note={hasPages ? undefined : t.listOnly} />
+        <VersePager reading={reading} page={page} onPage={turn} onTap={toggle} top={notch} bottom={0} note={hasPages ? undefined : t.listOnly} />
       ) : (
         <MushafPager
           reading={reading}
@@ -83,10 +84,10 @@ function Mushaf({ reading }: { reading: ReadingId }) {
           onVerse={(surah, ayah) => setVerse({ surah, ayah })}
           selected={verse}
           theme={theme}
-          margin={NOTCH}
+          margin={notch}
           label={where}
           hint={t.menu}
-          renderMissing={(p) => <PageVerses reading={reading} page={p} top={NOTCH} bottom={0} note={t.pageNotHere} />}
+          renderMissing={(p) => <PageVerses reading={reading} page={p} top={notch} bottom={0} note={t.pageNotHere} />}
         />
       )}
       {bars && (
