@@ -1,35 +1,35 @@
 {
   "packs": {
     "hafs": {
-      "sha256": "d86f880c745c210b568822bea6457af47029f3119a3cab18e019a6704637ea87",
+      "sha256": "c016ba00da2d3ab098b7870017a7bee525c2090f5209d2823de4d00be85a5580",
       "bytes": 2445312
     },
     "shubah": {
-      "sha256": "9fe9e73ea6e41bc97e32f06442fbb0c204de08aa19e24bc5ea127a717126ecfe",
+      "sha256": "2875db2f8118515b53e9108292fbc1369c67f89cc4159f5fb7e4084b8caadf17",
       "bytes": 2445312
     },
     "warsh": {
-      "sha256": "a39fe72fa9d879215a08cfa4330bf6d9a98df184dde1bfcb7e5fdfe4d010feda",
+      "sha256": "13917de5ccd862af077c374735709e46929f0899e2bedc93b9cd9ea356bd948d",
       "bytes": 2502656
     },
     "qalun": {
-      "sha256": "f16dd82ac1d7f85f2712c51780e6bbc78798ec0417c30030a6f67d38f013616b",
+      "sha256": "edd9c555a230f6630b17e5816d462868791ebc61314353c5c86566464e57e92a",
       "bytes": 2490368
     },
     "duri": {
-      "sha256": "4f76ebd1d2c05c83af9e50106f53d16c9c57c4704c36606e4b411fd5ff923d74",
+      "sha256": "797098a8c287fc54f4d67ed8b605cc2cfe6e0012922bc9547b1804b9a6106e38",
       "bytes": 2498560
     },
     "susi": {
-      "sha256": "c12a45cd9277423b4b7b8fceac4e1bf81c192d68535002d3cf8919060adbdd84",
+      "sha256": "55f661a35fc85f61054795837d9688a95cf3b9ce74b1e0dca8d1f50fe8a8341f",
       "bytes": 2490368
     },
     "bazzi": {
-      "sha256": "0afd157d20c0461da9bcd73b6ab59fc6173a3d090a23ae6a5bd60926972d29ba",
+      "sha256": "b18dfb56a5940f3954a292e9f0377905e3eced44ad066a9eb06f24a568b447a9",
       "bytes": 2461696
     },
     "qunbul": {
-      "sha256": "0d65e9e81decd87b2b3d10a3a3587634b8b505f34e83c0623e43b6d066c208bb",
+      "sha256": "298325f1a4f06ad1bc15ac2149e7f22b8305bf9574f1b18b955299f1130fedeb",
       "bytes": 2461696
     }
   },

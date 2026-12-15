@@ -1,4 +1,4 @@
-// Builds the text pack (SQLite) of each reading from the King Fahd Complex data files.
+// Builds the text pack (SQLite) of each reading from the Word files of the King Fahd Complex.
 // Run with: npm run build:packs -- warsh hafs   (no argument builds all eight)
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -84,8 +84,7 @@ function write(id: ReadingId, verses: SourceVerse[], hafs: SourceVerse[]) {
   const meta = db.prepare('INSERT INTO meta VALUES (?, ?)')
   meta.run('reading', id)
   meta.run('verses', String(verses.length))
-  const origin = READINGS[id].svg ? 'github.com/thetruetruth/quran-data-kfgqpc' : 'github.com/nuqayah/qpc-fonts (Word file, version 20)'
-  meta.run('source', `King Fahd Glorious Quran Printing Complex, through ${origin}`)
+  meta.run('source', 'King Fahd Glorious Quran Printing Complex, Word file, through github.com/nuqayah/qpc-fonts')
   const places = revelationPlaces()
   const surah = db.prepare('INSERT INTO surahs VALUES (?, ?, ?, ?, ?, ?)')
   for (let s = 1; s <= SURAHS; s++) {
@@ -119,7 +118,7 @@ check('hafs', hafs)
 const wanted = process.argv.slice(2) as ReadingId[]
 for (const id of wanted.length > 0 ? wanted : READING_IDS) {
   readSource(`text/${id}.json`)
-  if (!READINGS[id].svg) readSource(wordFile(id))
+  readSource(wordFile(id))
   if (PUBLISHED.includes(id)) readSource(`hafs-map/${id}.json`)
   const verses = readVerses(id)
   check(id, verses)

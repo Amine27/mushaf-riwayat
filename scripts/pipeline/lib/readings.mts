@@ -10,8 +10,8 @@ export const PAGE_COUNT = 604
 
 export type ReadingId = 'hafs' | 'shubah' | 'warsh' | 'qalun' | 'duri' | 'susi' | 'bazzi' | 'qunbul'
 
-// verses is the count in the print (and in the King Fahd Complex data file, except for duri,
-// see splitMulk). svg is the name in quran-svg. The readings without it have a Word file, see word.mts.
+// verses is the count in the print (and in the text files of the King Fahd Complex, except for duri, see splitMulk).
+// svg is the name in quran-svg. The pages of the readings without it come from the Word file, see typeset.mts.
 export const READINGS: Record<ReadingId, { verses: number; svg?: string }> = {
   hafs: { verses: 6236, svg: 'hafs' },
   shubah: { verses: 6236, svg: 'shubah' },
@@ -42,9 +42,11 @@ export type SourceVerse = {
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 const TAIL = /[\s ‏]*([٠-٩]+)[\s ‏]*$/
 
-// The official text of a reading.
+// The official text of a reading, with the verse numbers and the signs of the print.
 export function readVerses(id: ReadingId): SourceVerse[] {
-  return READINGS[id].svg ? readData(id) : readWord(id).verses
+  const { verses } = readWord(id)
+  if (id === 'duri') splitMulk(verses)
+  return verses
 }
 
 export function readWord(id: ReadingId): Book {
@@ -79,12 +81,11 @@ function readData(id: ReadingId): SourceVerse[] {
       surahEn: String(r.sura_name_en ?? r.sora_name_en).trim(),
     }
   })
-  if (id === 'duri') splitMulk(verses)
   return verses
 }
 
 // The official Al-Duri print (1443H, page 562) ends verse 67:9 after "nadhir", so Al-Mulk has 31
-// verses. The official data file (v09) joins verses 9 and 10. The print decides here.
+// verses. The official text files join verses 9 and 10. The print decides here.
 // The text itself does not change. Only the verse end is added.
 function splitMulk(verses: SourceVerse[]) {
   const at = verses.findIndex((v) => v.surah === 67 && v.ayah === 9)

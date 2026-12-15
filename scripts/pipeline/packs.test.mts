@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import { strFromU8, unzipSync } from 'fflate'
 import { endingBasmala, isBasmala, normalizeArabic, searchMatch } from '../../src/data/arabic/normalize.ts'
-import { RAW, READING_IDS, READINGS, ROOT, wordFile, type ReadingId } from './lib/readings.mts'
+import { RAW, READING_IDS, ROOT, wordFile, type ReadingId } from './lib/readings.mts'
 
 const open = (id: ReadingId) => new DatabaseSync(join(ROOT, 'assets/packs', `${id}.db`), { readOnly: true })
 type Row = { surah: number; ayah: number; text: string }
@@ -17,13 +17,10 @@ const find = (db: DatabaseSync, query: string) =>
     .prepare('SELECT surah, ayah, text FROM ayahs WHERE id IN (SELECT rowid FROM search WHERE search MATCH ?) ORDER BY id')
     .all(searchMatch(query)!) as Row[]
 
-const dataText = (id: ReadingId) =>
-  (JSON.parse(readFileSync(join(RAW, 'text', `${id}.json`), 'utf8').replace(/^\ufeff/, '')) as { aya_text: string }[]).map((r) => r.aya_text).join('')
-
 // The text of the Word file without the surah names and the basmala lines.
 function wordText(id: ReadingId) {
   const xml = strFromU8(unzipSync(readFileSync(join(RAW, wordFile(id))))['word/document.xml'])
-  const text = xml.replace(/<w:br[^>]*>|<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
+  const text = xml.replace(/<w:br[^>]*>|<\/w:p>/g, '\n').replace(/<wp[^>]*>[^<]+/g, '').replace(/<[^>]+>/g, '')
   const lines = text.normalize('NFC').split('\n').map((l) => l.trim()).filter((l) => l !== '')
   const basmalaIsVerse = lines[1].endsWith('١')
   const kept = lines.filter((l, i) => !l.startsWith('سُورَةُ ') && !(lines[i - 1]?.startsWith('سُورَةُ ') && isBasmala(l)) || (i === 1 && basmalaIsVerse))
@@ -34,8 +31,10 @@ function wordText(id: ReadingId) {
 for (const id of READING_IDS) {
   test(`${id}: the whole text is the source text`, () => {
     // Reads the raw file again, without the builder code, so a builder bug cannot hide here.
-    const raw = READINGS[id].svg ? dataText(id) : wordText(id)
-    const clean = (s: string) => s.normalize('NFC').replace(/[٠-٩\s ‏]/g, '')
+    const raw = wordText(id)
+    // The signs of these three follow the print, see the next test.
+    const signs = ['warsh', 'qalun', 'duri'].includes(id) ? /[ۖۗۘۙۚۛ۞۩]/g : /$^/g
+    const clean = (s: string) => s.normalize('NFC').replace(signs, '').replace(/[٠-٩\s\u00a0\u200f]/g, '')
     const db = open(id)
     const rows = db.prepare('SELECT text FROM ayahs ORDER BY id').all() as Row[]
     assert.equal(clean(rows.map((r) => r.text).join('')), clean(raw))
@@ -74,6 +73,21 @@ for (const id of READING_IDS) {
     db.close()
   })
 }
+
+// The numbers come from the pages: every sign of the print was counted by its shape.
+test('the signs are the signs of the print', () => {
+  const counts = (id: ReadingId) => {
+    const db = open(id)
+    const text = (db.prepare('SELECT text FROM ayahs').all() as Row[]).map((r) => r.text).join('')
+    db.close()
+    return Object.fromEntries([...'ۖۗۚۘۛ۞۩'].map((s) => [s, text.split(s).length - 1]))
+  }
+  assert.deepEqual(counts('duri'), { 'ۖ': 1682, 'ۗ': 436, 'ۚ': 2197, 'ۘ': 26, 'ۛ': 14, '۞': 433, '۩': 15 })
+  for (const [id, sections] of [['warsh', 435], ['qalun', 441]] as const) {
+    const { '۞': section, '۩': prostration } = counts(id)
+    assert.deepEqual([section, prostration], [sections, 11])
+  }
+})
 
 const linked = (id: ReadingId, surah: number, ayah: number) => {
   const db = open(id)

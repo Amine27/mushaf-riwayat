@@ -1,8 +1,10 @@
-// Al-Susi, Al-Bazzi and Qunbul: the King Fahd Complex publishes the text of each reading as a signed Word file
-// (version 20, April 2022), with the page breaks and line breaks of the printed Mushaf. It is newer than the data
-// files (versions 0.7 and 0.9, 2020 and 2021), so it decides. The data files give the surah names and the juz, and
-// every other difference between the two must be in REVIEWED.
+// The King Fahd Complex publishes the text of each reading as a Word file (version 20 to 22, 2022 to 2024), with the
+// page breaks and line breaks of the printed Mushaf. It is newer than the data files (2020 and 2021), so it decides.
+// The data files give the surah names and the juz, and every other difference between the two must be in REVIEWED.
+// The app shows the pages of the print for five readings. There the print decides the signs of stops, sections and prostrations.
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
 import type { ReadingId, SourceVerse } from './readings.mts'
 
@@ -17,6 +19,15 @@ export type Book = { pages: Line[][]; verses: SourceVerse[] }
 
 // Places where the Word file and the data file have other letters or signs, or another verse end.
 const REVIEWED: Partial<Record<ReadingId, string[]>> = {
+  shubah: [
+    '2:72', // another form of the hamza, also in 2:71 of the other readings
+    '3:78', // the data misses a pause sign that the print has
+    '19:38', // the data has a pause sign that the print does not have
+  ],
+  // Typing errors of the data in letters and vowels. The print agrees with the Word file in all of them.
+  warsh: ['2:71', '3:60', '4:19', '4:76', '5:59', '6:70', '7:153', '8:32', '8:55', '9:100', '10:23', '16:2', '18:31', '18:52', '19:88', '20:106', '27:66', '33:37', '33:72', '34:23', '50:2', '58:10'],
+  qalun: ['2:71', '33:37', '34:23', '58:10'],
+  duri: ['2:71'],
   susi: [
     '3:77', // the Word file adds a pause sign
     '19:37', // the data adds a pause sign, the print has none
@@ -58,7 +69,7 @@ const PARTS = /<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:br w:type="page"\/>|<w:br\/>|<\
 
 function readLines(file: Uint8Array): string[][] {
   const xml = strFromU8(unzipSync(file, { filter: (f) => f.name === 'word/document.xml' })['word/document.xml'])
-  if (/<w:(tab|sym|del|cr)\b[^>]*\/?>/.test(xml)) throw new Error('The Word file has parts that this reader does not know')
+  if (/<w:(tab\/|(sym|del|cr)\b)/.test(xml)) throw new Error('The Word file has parts that this reader does not know')
   let text = ''
   for (const [part, letters] of xml.matchAll(PARTS)) text += letters ?? (part.includes('page') ? '\f' : '\n')
   if (text.includes('&')) throw new Error('The Word file has escaped characters')
@@ -75,9 +86,16 @@ function fixLines(pages: string[][]) {
   lines[at + 1] = `${match[2]} ${lines[at + 1]}`
 }
 
-const letters = (text: string) => text.normalize('NFC').replace(/[\s‏]+/g, '')
+// Signs that differ between the Word file and the print: page, line, place of the word in the line, the word in the
+// Word file, the word in the print. The signs of the print were found by their shape. Al-Duri has most of them,
+// because its print of 1443H has new stop signs. Hafs and Shubah have the same number of signs per page in both.
+type Sign = [page: number, line: number, at: number, from: string, to: string]
+const PRINT_SIGNS = JSON.parse(readFileSync(join(import.meta.dirname, 'print-signs.json'), 'utf8')) as Partial<Record<ReadingId, Sign[]>>
+const SIGNS = /[ۖۗۘۙۚۛ۞۩]/g
+
+const letters = (text: string) => text.normalize('NFC').replace(/[\s\u200fـ]+/g, '')
 const arabic = (n: number) => [...String(n)].map((d) => DIGITS[Number(d)]).join('')
-const BASMALA = /^بِ(ّ)?سۡمِ \S+ \S+ \S+$/
+const BASMALA = /^بِّ?س[ْۡ]مِ \S+ \S+ \S+$/
 
 export function readBook(id: ReadingId, file: Uint8Array, data: SourceVerse[]): Book {
   const own: { tokens: string[]; firstPage: number; firstLine: number; lastPage: number; lastLine: number }[] = []
@@ -86,6 +104,8 @@ export function readBook(id: ReadingId, file: Uint8Array, data: SourceVerse[]): 
   let ayah = 0
   let named = false // the line before has the surah name
   const corrected = new Set<(typeof CORRECTIONS)[number]>()
+  const signs = PRINT_SIGNS[id] ?? []
+  let placed = 0
   const source = readLines(file)
   if (id === LINE_FIX.id) fixLines(source)
   const pages = source.map((lines, i) => {
@@ -112,7 +132,15 @@ export function readBook(id: ReadingId, file: Uint8Array, data: SourceVerse[]): 
       }
       named = false
       const tokens: Token[] = []
-      for (const word of text.replaceAll('‏', '').replace(/۞\s*/g, '۞ ').split(/(?<!۞)\s+/)) {
+      // The Warsh file misses the space before one verse number.
+      const words = text.replaceAll('\u200f', '').replace(/۞\s*/g, '۞\u00a0').replace(/(?<=[^\s٠-٩])(?=[٠-٩])/g, ' ').split(/(?<!۞)\s+/)
+      for (const [signPage, signLine, at, from, to] of signs) {
+        if (signPage !== page || signLine !== line) continue
+        if (words[at - 1] !== from || letters(from.replace(SIGNS, '')) !== letters(to.replace(SIGNS, ''))) throw new Error(`${id} page ${page} line ${line}: review the sign of ${from}`)
+        words[at - 1] = to
+        placed += 1
+      }
+      for (const word of words) {
         if (!open) own.push({ tokens: [], firstPage: page, firstLine: line, lastPage: page, lastLine: line })
         const verse = own.length - 1
         const number = /^[٠-٩]+$/.test(word)
@@ -133,13 +161,16 @@ export function readBook(id: ReadingId, file: Uint8Array, data: SourceVerse[]): 
   })
   if (open || own.length !== data.length) throw new Error(`${id}: the Word file has ${own.length} verses`)
   if (CORRECTIONS.some((c) => c.id === id && !corrected.has(c))) throw new Error(`${id}: review the corrections`)
+  if (placed !== signs.length) throw new Error(`${id}: ${signs.length - placed} signs of the print have no place`)
 
   const differences: string[] = []
   const verses = own.map(({ tokens, firstPage, firstLine, lastPage, lastLine }, i): SourceVerse => {
     const source = data[i]
     const key = `${source.surah}:${source.ayah}`
     const text = tokens.join(' ')
-    if (letters(text) !== letters(source.text)) differences.push(key)
+    // Where the print decides the signs, only the letters and vowels count here.
+    const compared = (t: string) => letters(signs.length > 0 ? t.replace(SIGNS, '') : t)
+    if (compared(text) !== compared(source.text)) differences.push(key)
     // The page is always the same. Two lines of the data are wrong: 38:75 and 38:77 end where the next verse starts.
     if (firstPage !== source.firstPage || lastPage !== source.lastPage) throw new Error(`${id} ${key} is on page ${firstPage}-${lastPage}, the data has ${source.firstPage}-${source.lastPage}`)
     const sameEnd = lastLine === source.lastLine || (['38:75', '38:77'].includes(key) && lastLine === source.lastLine - 1)
