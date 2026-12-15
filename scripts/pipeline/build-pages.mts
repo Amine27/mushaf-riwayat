@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
 import { encodeFile, encodePage, encodeShapes, VERB, type Shape, type VerseArea } from '../../src/mushaf/page-format.ts'
 import { centeredBox } from './lib/box.mts'
+import { FROM_PRINT, fromPrint, officialPages } from './lib/official.mts'
 import { OUT, PAGE_COUNT, READING_IDS, READINGS, readSource, readVerses, recordFile, ROOT, type ReadingId } from './lib/readings.mts'
 import { parsePage, parsePath, parseRects } from './lib/svg.mts'
 
@@ -34,6 +35,8 @@ function build(id: ReadingId) {
     for (let p = v.firstPage; p <= v.lastPage; p++) onPage.set(p, [...(onPage.get(p) ?? []), `${v.surah}:${v.ayah}`])
   }
 
+  const fixes = FROM_PRINT[id] ?? {}
+  const printed = FROM_PRINT[id] ? officialPages(readSource(`official/${id}.zip`)) : () => null
   let ornament: string | null = null
   let ornamentShapes: Shape[] = []
   const differences: string[] = []
@@ -60,7 +63,14 @@ function build(id: ReadingId) {
       const missing = expected.filter((k) => !areas.has(k))
       if (extra.length + missing.length > 0) differences.push(`page ${p}: extra ${extra.join(' ')}, missing ${missing.join(' ')}`)
 
-      blobs.push(encodePage({ box: centeredBox(page.box, page.shapes, page.marks, ornamentShapes, p <= 2), shapes: page.shapes, marks: page.marks, areas: [...areas.values()] }))
+      let { box, shapes, marks } = page
+      let verses = [...areas.values()]
+      if (p in fixes) {
+        const fixed = fromPrint(printed(p)!, page, verses, fixes[p])
+        ;({ box, shapes, marks, areas: verses } = fixed)
+        console.log(`${id} page ${p}: letters from the print, scale ${fixed.scale.x.toFixed(4)} x ${fixed.scale.y.toFixed(4)}`)
+      }
+      blobs.push(encodePage({ box: centeredBox(box, shapes, marks, ornamentShapes, p <= 2), shapes, marks, areas: verses }))
     } catch (error) {
       throw new Error(`${id} page ${p}: ${(error as Error).message}`, { cause: error })
     }

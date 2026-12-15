@@ -9,6 +9,7 @@ import { Resvg } from '@resvg/resvg-js'
 import { strFromU8, unzipSync } from 'fflate'
 import { decodePage, decodeShapes, pathData, readHeader, type Page, type Shape } from '../../src/mushaf/page-format.ts'
 import { outlines, touches } from './lib/box.mts'
+import { FROM_PRINT } from './lib/official.mts'
 import { OUT, PAGE_COUNT, RAW, READING_IDS, READINGS } from './lib/readings.mts'
 import { parsePage } from './lib/svg.mts'
 
@@ -39,7 +40,8 @@ for (const id of READING_IDS) {
     assert.equal(header.pageCount, PAGE_COUNT)
     const ornament = decodeShapes(bytes.subarray(header.ornament.start, header.ornament.end))
     const svgs = unzipSync(readFileSync(join(RAW, 'pages', `${source}-svg.zip`)))
-    const pages = process.env.ALL_PAGES ? Array.from({ length: PAGE_COUNT }, (_, i) => i + 1) : SAMPLE
+    // Pages with letters from the official file differ from this source. npm run compare:official checks them.
+    const pages = (process.env.ALL_PAGES ? Array.from({ length: PAGE_COUNT }, (_, i) => i + 1) : SAMPLE).filter((p) => !(p in (FROM_PRINT[id] ?? {})))
     let worst = { page: 0, changed: 0 }
     for (const p of pages) {
       const svg = strFromU8(svgs[`svg/${String(p).padStart(3, '0')}.svg`])

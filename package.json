@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit && tsc -p scripts/pipeline/tsconfig.json",
     "build:packs": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/pipeline/build-pack.mts",
     "build:pages": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/pipeline/build-pages.mts",
+    "compare:official": "node --max-old-space-size=6000 --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/pipeline/compare-official.mts",
     "serve:pages": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/serve-pages.mts",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning --test 'scripts/pipeline/*.test.mts'"
   },

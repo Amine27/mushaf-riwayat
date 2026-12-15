@@ -39,8 +39,8 @@
       "bytes": 30818982
     },
     "shubah": {
-      "sha256": "c972ee94b84e0f64ecf06138dd59f08a86e6d635abec208468bdd5df98eada44",
-      "bytes": 35308081
+      "sha256": "d34c547941f4fee03c8f59859c794ffeacb221a727b118c95cdb147e7b247e91",
+      "bytes": 35307220
     },
     "warsh": {
       "sha256": "24df16e0108801adbcdea94eaf3e645fd2c6c23b3b64474617c907986dff454c",
@@ -51,8 +51,8 @@
       "bytes": 38507227
     },
     "duri": {
-      "sha256": "e6f65500d752371d26a48b12468bedf9f620f4a13de1980ae36e19f41da46b97",
-      "bytes": 34551866
+      "sha256": "ed9f55c796142943182dc6ddf68bb5e3109bd6f863067441c235bfc1b7cf6157",
+      "bytes": 34555653
     }
   }
 }
