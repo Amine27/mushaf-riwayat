@@ -49,7 +49,6 @@ export class PageStore {
 
   private static async load(id: ReadingId): Promise<PageStore> {
     const { starterPages, pageFile } = getReading(id)
-    if (starterPages === null || !pageFile) throw new Error(`${id} has no page file`)
     const asset = await Asset.fromModule(starterPages).downloadAsync()
     const starter = await new File(asset.localUri!).bytes()
     const starterHeader = readHeader(starter)

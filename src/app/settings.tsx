@@ -20,7 +20,7 @@ export default function Settings() {
       <ScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}>
         <Section title={t.reading}>
           <Button label={t.readings[reading]} onPress={() => router.push('/choose-reading')} />
-          {getReading(reading).editionAr && <Text style={[styles.edition, { color: theme.soft }]}>{getReading(reading).editionAr}</Text>}
+          <Text style={[styles.edition, { color: theme.soft }]}>{getReading(reading).editionAr}</Text>
           <Pages reading={reading} />
         </Section>
         <Section title={t.language}>
@@ -73,10 +73,8 @@ function Sample({ reading }: { reading: ReadingId }) {
 function Pages({ reading }: { reading: ReadingId }) {
   const { t } = useApp()
   const [progress, setProgress] = useState<Progress | null>(null)
-  const hasPages = getReading(reading).pageFile !== null
 
   useEffect(() => {
-    if (!hasPages) return
     let stop: (() => void) | undefined
     let current = true
     PageStore.open(reading)
@@ -90,9 +88,8 @@ function Pages({ reading }: { reading: ReadingId }) {
       current = false
       stop?.()
     }
-  }, [reading, hasPages])
+  }, [reading])
 
-  if (!hasPages) return <Label tone="soft">{t.listOnly}</Label>
   if (!progress) return null
   const percent = progress.state === 'loading' || progress.state === 'offline' ? ` ${Math.floor((100 * progress.done) / progress.total)}%` : ''
   return <Label tone="soft">{`${t.pages}: ${t.pageState[progress.state]}${percent}`}</Label>

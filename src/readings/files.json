@@ -21,15 +21,15 @@
       "bytes": 2498560
     },
     "susi": {
-      "sha256": "a3221404f93da7db574212e16e234e6120425c1d7269341b2e2055102b67beec",
-      "bytes": 2494464
+      "sha256": "c12a45cd9277423b4b7b8fceac4e1bf81c192d68535002d3cf8919060adbdd84",
+      "bytes": 2490368
     },
     "bazzi": {
-      "sha256": "6bd3a23bfb6b7192242e35552e37f6079305c776b3eb87cbd3efc142c04b85eb",
+      "sha256": "0afd157d20c0461da9bcd73b6ab59fc6173a3d090a23ae6a5bd60926972d29ba",
       "bytes": 2461696
     },
     "qunbul": {
-      "sha256": "b42841fa00da975bda9f4e8d518b88510e4ee15faf7ddca0ca7ee94023aef22f",
+      "sha256": "0d65e9e81decd87b2b3d10a3a3587634b8b505f34e83c0623e43b6d066c208bb",
       "bytes": 2461696
     }
   },
@@ -53,6 +53,18 @@
     "duri": {
       "sha256": "ed9f55c796142943182dc6ddf68bb5e3109bd6f863067441c235bfc1b7cf6157",
       "bytes": 34555653
+    },
+    "susi": {
+      "sha256": "f7dad1b47809dd94cd1bf98ced2f58a3b4eb2d1a484e28d2a70536a38dcdc3c4",
+      "bytes": 35877361
+    },
+    "bazzi": {
+      "sha256": "67928b9e9f6fda8bc4cc7752c80a43fd0460c5611748fa4f3cc97403480e41f7",
+      "bytes": 36957401
+    },
+    "qunbul": {
+      "sha256": "5effe617283e6a61764dd2f82596e0084f6e1f798477026ece8307703b51450d",
+      "bytes": 36971761
     }
   }
 }

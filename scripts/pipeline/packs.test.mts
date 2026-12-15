@@ -5,8 +5,9 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
+import { strFromU8, unzipSync } from 'fflate'
 import { endingBasmala, isBasmala, normalizeArabic, searchMatch } from '../../src/data/arabic/normalize.ts'
-import { RAW, READING_IDS, ROOT, type ReadingId } from './lib/readings.mts'
+import { RAW, READING_IDS, READINGS, ROOT, wordFile, type ReadingId } from './lib/readings.mts'
 
 const open = (id: ReadingId) => new DatabaseSync(join(ROOT, 'assets/packs', `${id}.db`), { readOnly: true })
 type Row = { surah: number; ayah: number; text: string }
@@ -16,14 +17,28 @@ const find = (db: DatabaseSync, query: string) =>
     .prepare('SELECT surah, ayah, text FROM ayahs WHERE id IN (SELECT rowid FROM search WHERE search MATCH ?) ORDER BY id')
     .all(searchMatch(query)!) as Row[]
 
+const dataText = (id: ReadingId) =>
+  (JSON.parse(readFileSync(join(RAW, 'text', `${id}.json`), 'utf8').replace(/^\ufeff/, '')) as { aya_text: string }[]).map((r) => r.aya_text).join('')
+
+// The text of the Word file without the surah names and the basmala lines.
+function wordText(id: ReadingId) {
+  const xml = strFromU8(unzipSync(readFileSync(join(RAW, wordFile(id))))['word/document.xml'])
+  const text = xml.replace(/<w:br[^>]*>|<\/w:p>/g, '\n').replace(/<[^>]+>/g, '')
+  const lines = text.normalize('NFC').split('\n').map((l) => l.trim()).filter((l) => l !== '')
+  const basmalaIsVerse = lines[1].endsWith('١')
+  const kept = lines.filter((l, i) => !l.startsWith('سُورَةُ ') && !(lines[i - 1]?.startsWith('سُورَةُ ') && isBasmala(l)) || (i === 1 && basmalaIsVerse))
+  // The one reviewed correction, see CORRECTIONS in word.mts.
+  return kept.join('\n').replace(id === 'qunbul' ? 'أُنزَلَ'.normalize('NFC') : /$^/, 'أُنزِلَ')
+}
+
 for (const id of READING_IDS) {
   test(`${id}: the whole text is the source text`, () => {
     // Reads the raw file again, without the builder code, so a builder bug cannot hide here.
-    const raw = JSON.parse(readFileSync(join(RAW, 'text', `${id}.json`), 'utf8').replace(/^﻿/, '')) as { aya_text: string }[]
-    const clean = (s: string) => s.replace(/[٠-٩\s ‏]/g, '')
+    const raw = READINGS[id].svg ? dataText(id) : wordText(id)
+    const clean = (s: string) => s.normalize('NFC').replace(/[٠-٩\s ‏]/g, '')
     const db = open(id)
     const rows = db.prepare('SELECT text FROM ayahs ORDER BY id').all() as Row[]
-    assert.equal(clean(rows.map((r) => r.text).join('')), clean(raw.map((r) => r.aya_text).join('')))
+    assert.equal(clean(rows.map((r) => r.text).join('')), clean(raw))
     db.close()
   })
 
@@ -66,6 +81,13 @@ const linked = (id: ReadingId, surah: number, ayah: number) => {
   db.close()
   return rows.map((r) => r.hafs_ayah)
 }
+
+test('verse 71:26 of Al-Susi ends as in the print, page 571', () => {
+  const db = open('susi')
+  const { text } = db.prepare('SELECT text FROM ayahs WHERE surah = 71 AND ayah = 26').get() as Row
+  db.close()
+  assert.ok(text.endsWith('نَارٗا'), text)
+})
 
 test('known numbering differences', () => {
   assert.deepEqual(linked('hafs', 1, 1), [1])

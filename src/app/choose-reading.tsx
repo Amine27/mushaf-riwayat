@@ -52,13 +52,7 @@ export default function ChooseReading() {
                 {language !== 'ar' && <Text style={[styles.arabic, { color: theme.soft }]}>{r.fullNameAr}</Text>}
               </View>
               <Text style={[styles.sample, { color: theme.text, fontFamily: fontOf(r.id), opacity: fontsReady ? 1 : 0 }]}>{r.sampleAr}</Text>
-              {r.editionAr ? (
-                <Text style={[styles.edition, { color: theme.soft }]}>{r.editionAr}</Text>
-              ) : (
-                <Label tone="soft" size={13}>
-                  {t.listOnly}
-                </Label>
-              )}
+              <Text style={[styles.edition, { color: theme.soft }]}>{r.editionAr}</Text>
             </Pressable>
           )
         })}

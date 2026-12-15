@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { expandSmallAlef, normalizeArabic, searchWords } from '../../src/data/arabic/normalize.ts'
 import { alignToHafs, publishedMap, type HafsMap } from './lib/hafs-map.mts'
-import { PAGE_COUNT, READING_IDS, READINGS, readSource, readVerses, recordFile, ROOT, type ReadingId, type SourceVerse } from './lib/readings.mts'
+import { PAGE_COUNT, READING_IDS, READINGS, readSource, readVerses, recordFile, ROOT, wordFile, type ReadingId, type SourceVerse } from './lib/readings.mts'
 
 const SURAHS = 114
 const HAFS_VERSES = 6236
@@ -84,7 +84,8 @@ function write(id: ReadingId, verses: SourceVerse[], hafs: SourceVerse[]) {
   const meta = db.prepare('INSERT INTO meta VALUES (?, ?)')
   meta.run('reading', id)
   meta.run('verses', String(verses.length))
-  meta.run('source', 'King Fahd Glorious Quran Printing Complex, through github.com/thetruetruth/quran-data-kfgqpc')
+  const origin = READINGS[id].svg ? 'github.com/thetruetruth/quran-data-kfgqpc' : 'github.com/nuqayah/qpc-fonts (Word file, version 20)'
+  meta.run('source', `King Fahd Glorious Quran Printing Complex, through ${origin}`)
   const places = revelationPlaces()
   const surah = db.prepare('INSERT INTO surahs VALUES (?, ?, ?, ?, ?, ?)')
   for (let s = 1; s <= SURAHS; s++) {
@@ -118,6 +119,7 @@ check('hafs', hafs)
 const wanted = process.argv.slice(2) as ReadingId[]
 for (const id of wanted.length > 0 ? wanted : READING_IDS) {
   readSource(`text/${id}.json`)
+  if (!READINGS[id].svg) readSource(wordFile(id))
   if (PUBLISHED.includes(id)) readSource(`hafs-map/${id}.json`)
   const verses = readVerses(id)
   check(id, verses)

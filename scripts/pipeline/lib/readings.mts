@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { readBook, type Book } from './word.mts'
 
 export const ROOT = join(import.meta.dirname, '../../..')
 export const RAW = join(ROOT, 'data/raw')
@@ -10,7 +11,7 @@ export const PAGE_COUNT = 604
 export type ReadingId = 'hafs' | 'shubah' | 'warsh' | 'qalun' | 'duri' | 'susi' | 'bazzi' | 'qunbul'
 
 // verses is the count in the print (and in the King Fahd Complex data file, except for duri,
-// see splitMulk). svg is the name in quran-svg.
+// see splitMulk). svg is the name in quran-svg. The readings without it have a Word file, see word.mts.
 export const READINGS: Record<ReadingId, { verses: number; svg?: string }> = {
   hafs: { verses: 6236, svg: 'hafs' },
   shubah: { verses: 6236, svg: 'shubah' },
@@ -41,9 +42,20 @@ export type SourceVerse = {
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 const TAIL = /[\s ‏]*([٠-٩]+)[\s ‏]*$/
 
-// Reads the official text. The verse number at the end of each text is checked, then removed,
-// because the app draws the number itself.
+// The official text of a reading.
 export function readVerses(id: ReadingId): SourceVerse[] {
+  return READINGS[id].svg ? readData(id) : readWord(id).verses
+}
+
+export function readWord(id: ReadingId): Book {
+  return readBook(id, readFileSync(join(RAW, wordFile(id))), readData(id))
+}
+
+export const wordFile = (id: ReadingId) => `word/${id}/${id}.docx`
+
+// Reads an official data file. The verse number at the end of each text is checked, then removed,
+// because the app draws the number itself.
+function readData(id: ReadingId): SourceVerse[] {
   const rows = JSON.parse(readFileSync(join(RAW, 'text', `${id}.json`), 'utf8').replace(/^﻿/, '')) as Record<string, string | number>[]
   const verses = rows.map((r): SourceVerse => {
     const surah = Number(r.sura_no ?? r.sora)

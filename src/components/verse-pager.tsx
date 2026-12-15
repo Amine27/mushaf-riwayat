@@ -6,10 +6,10 @@ import { PageVerses } from './page-verses'
 
 const PAGES = Array.from({ length: PAGE_COUNT }, (_, i) => i + 1)
 
-type Props = { reading: ReadingId; page: number; onPage: (page: number) => void; onTap: () => void; top: number; bottom: number; note?: string }
+type Props = { reading: ReadingId; page: number; onPage: (page: number) => void; onTap: () => void; top: number; bottom: number }
 
 // The verse list view. It keeps the page numbers of the Mushaf, so both views show the same place.
-export function VersePager({ reading, page, onPage, onTap, top, bottom, note }: Props) {
+export function VersePager({ reading, page, onPage, onTap, top, bottom }: Props) {
   const { width } = useWindowDimensions()
   const list = useRef<FlatList<number>>(null)
   const shown = useRef(page)
@@ -41,7 +41,7 @@ export function VersePager({ reading, page, onPage, onTap, top, bottom, note }: 
         shown.current = next
         onPage(next)
       }}
-      renderItem={({ item }) => <VersePage {...{ reading, width, top, bottom, note, onTap }} page={item} />}
+      renderItem={({ item }) => <VersePage {...{ reading, width, top, bottom, onTap }} page={item} />}
     />
   )
 }

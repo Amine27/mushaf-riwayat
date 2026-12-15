@@ -26,8 +26,7 @@ function Mushaf({ reading }: { reading: ReadingId }) {
   // On the very first launch, the value at start can still be 0.
   const [notch, setNotch] = useState(initialWindowMetrics?.insets.top ?? 0)
   if (insets.top > notch) setNotch(insets.top)
-  const hasPages = getReading(reading).pageFile !== null
-  const [listView, setListView] = useState(!hasPages)
+  const [listView, setListView] = useState(false)
   const [bars, setBars] = useState(false)
   const [focused, setFocused] = useState(true)
   const [place, setPlace] = useState<{ page: number; surah: string; juz: number } | null>(null)
@@ -74,7 +73,7 @@ function Mushaf({ reading }: { reading: ReadingId }) {
       <StatusBar hidden={hidden} style={theme.name === 'dark' ? 'light' : 'dark'} />
       <NavigationBar hidden={hidden} style={theme.name === 'dark' ? 'light' : 'dark'} />
       {listView ? (
-        <VersePager reading={reading} page={page} onPage={turn} onTap={toggle} top={notch} bottom={0} note={hasPages ? undefined : t.listOnly} />
+        <VersePager reading={reading} page={page} onPage={turn} onTap={toggle} top={notch} bottom={0} />
       ) : (
         <MushafPager
           reading={reading}
@@ -103,7 +102,7 @@ function Mushaf({ reading }: { reading: ReadingId }) {
           </View>
           <View style={[bar, styles.bottom, { paddingBottom: insets.bottom + 8 }]}>
             <Button style={styles.fill} label={t.index} onPress={() => router.push('/contents')} />
-            {hasPages && <Button style={styles.fill} label={t.verses} active={listView} onPress={() => setListView((v) => !v)} />}
+            <Button style={styles.fill} label={t.verses} active={listView} onPress={() => setListView((v) => !v)} />
             <Button style={styles.fill} label={t.settings} onPress={() => router.push('/settings')} />
           </View>
         </>
